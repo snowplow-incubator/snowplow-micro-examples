@@ -128,7 +128,8 @@ Cypress.Commands.add('resetMicro', () => {
 
 
 /**
- * Waits until Snowplow Micro has at least n good events (counting each event_id once).
+ * Waits until Snowplow Micro has at least n events: good events (counting each
+ * event_id once) plus bad ones, so a rejected event fails noBadEvents, not this wait.
  * Micro validates events asynchronously, and the first events after it starts
  * wait for their schemas to be fetched, so wait before asserting on them.
  *
@@ -143,15 +144,15 @@ Cypress.Commands.add('resetMicro', () => {
 Cypress.Commands.add('waitForEvents', (n, timeout = 10000) => {
 
     const start = Date.now();
-    const check = () => cy.goodEvents().then(($arr) => {
-        if ($arr.length >= n) {
+    const check = () => cy.goodEvents().then((good) => cy.requestJson(BAD).its('body').then((bad) => {
+        if (good.length + bad.length >= n) {
             return;
         }
         if (Date.now() - start > timeout) {
-            throw new Error(`Micro has ${$arr.length} good events after ${timeout} ms, expected ${n}`);
+            throw new Error(`Micro has ${good.length} good and ${bad.length} bad events after ${timeout} ms, expected ${n}`);
         }
         cy.wait(250).then(check);
-    });
+    }));
 
     check();
 
