@@ -2,8 +2,8 @@
     "$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
     "description": "Schema for a cart action event",
     "self": {
-        "vendor": "test.example",
-        "name": "cart_action",
+        "vendor": "test.example.iglu",
+        "name": "cart_action_event",
         "format": "jsonschema",
         "version": "1-0-0"
     },

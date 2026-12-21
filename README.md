@@ -203,7 +203,8 @@ The tracking implemented consists of:
     ```javascript
     var options = {
         fields: {
-            denylist: ['user_password']
+            // never track the password, or Django's CSRF token
+            denylist: ['user_password', 'csrfmiddlewaretoken']
         }
     };
 
