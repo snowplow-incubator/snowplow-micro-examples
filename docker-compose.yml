@@ -1,14 +1,11 @@
-version: '3'
 services:
   micro:
     container_name: micro
-    image: snowplow/snowplow-micro:1.2.1
+    image: snowplow/snowplow-micro:4.7.0
     volumes:
       - ./micro:/config
-    restart: always
     ports:
-      - "9090:9090"
-    command: "--collector-config /config/micro.conf --iglu /config/iglu.json"
+      - "127.0.0.1:9090:9090"
 
   web:
     container_name: django
@@ -17,4 +14,4 @@ services:
     volumes:
       - ./app/:/code
     ports:
-        - "8000:8000"
+      - "127.0.0.1:8000:8000"

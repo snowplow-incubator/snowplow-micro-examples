@@ -22,8 +22,7 @@ Did all tests pass? Then confidently push your web app to production!
 
 Examples of how to apply [Snowplow Micro][snowplow-micro] to popular build/test strategies.
 
-Current Snowplow Micro version: 1.2.1
-If you have been using a previous version (v0.x) of Snowplow Micro in your test suites, you can also read the [Upgrading Micro](#6-upgrading-micro-from-v0x-to-v1) section.
+Current Snowplow Micro version: 4.7.0. Micro itself is licensed under the [Snowplow Limited Use License](https://docs.snowplow.io/limited-use-license-1.1/), which allows non-production use such as testing; this repository is Apache 2.0.
 
 ## Table of Contents
 
@@ -43,8 +42,6 @@ If you have been using a previous version (v0.x) of Snowplow Micro in your test 
 - [4.1 Snowplow Micro and Cypress](#41-snowplow-micro-and-cypress)
 
 [5. Additional resources](#5-additional-resources)
-
-[6. Upgrading Micro](#6-upgrading-micro-from-v0x-to-v1)
 
 ## Snowplow Micro
 
@@ -76,9 +73,8 @@ This will:
 
 1. Start serving the app on localhost:8000
 2. Launch Snowplow Micro, mounting the `micro` directory and setting the port 9090 for accessing the 4 endpoints: `/micro/all`, `/micro/good`, `/micro/bad` and `/micro/reset`.
-   Inside the `micro` directory are:
-    1. The [configuration for Snowplow Micro](./micro/micro.conf) and
-    2. The [configuration for Iglu resolvers](./micro/iglu.json)
+   Inside the `micro` directory, `iglu-client-embedded` holds the custom schemas the demo app uses. Micro picks them up automatically, so it needs no other configuration.
+3. Micro also has a UI at <http://localhost:9090/micro/ui> to browse the events it received.
 
 ### 1.3 Install npm dependencies
 
@@ -111,26 +107,19 @@ npm run cypress:open
 ## 2. Github Actions
 
 The [`tests.yml`](.github/workflows/tests.yml) workflow tests this example app with Micro and Cypress on every pull request and every push to `main`.
-A general workflow file would definitely use the [Snowplow Micro][snowplow-micro-docs] step, which for our example is:
+The step that starts Micro and the app, and waits until both answer, is:
 
-```text
-- name: Start Micro
-    run: docker-compose up -d
-    working-directory: snowplow-micro-examples
+```yaml
+- name: Start Micro and the demo app
+  run: |
+    docker compose up -d
+    timeout 120 bash -c 'until curl -sf localhost:9090/micro/all && curl -sf -o /dev/null localhost:8000; do sleep 1; done'
 ```
 
-In order to use it, just make sure that:
+To start only Micro without Docker Compose, mount the `micro/` directory at `/config`:
 
-1. Your `working-directory` contains the `micro/` directory that Micro will mount, containing a `micro.conf` and a `iglu.json` configuration for Micro and Iglu respectively.
-
-2. Your `docker-compose.yml` file is adjusted accordingly
-
-If you wanted to use `docker run` instead of `docker-compose`, the same step would be:
-
-```text
-- name: Start Micro
-    run: docker run --mount type=bind,source=$(pwd)/micro,destination=/config -p 9090:9090 snowplow/snowplow-micro:1.0.0 --collector-config /config/micro.conf --iglu /config/iglu.json &
-    working-directory: snowplow-micro-examples
+```bash
+docker run --mount type=bind,source=$(pwd)/micro,destination=/config -p 9090:9090 snowplow/snowplow-micro:4.7.0
 ```
 
 ## 3. Tracking design
@@ -637,109 +626,6 @@ testing/cypress/
 - [Beacon][beacon-method]
 - From Snowplow's JavaScript tracker's documentation: [Setting the page unload pause][page-unload-pause], [POST support][post-support], [beacon API support][beacon-support].
 
-## 6. Upgrading Micro from v0.x to v1
-
-Snowplow Micro v1 has been released.
-
-- Snowplow Micro now uses the exact same validation as a production Snowplow pipeline, which is even stricter and so ensures that if Micro validates an event, then it cannot fail during the enrichment in production.
-
-- Micro now outputs the post-enrichment, canonical event (just with enrichments deactivated).
-
-- Also, since version 1.2 Embedded Iglu capabilities are available, which we also use to resolve the custom schemas in this examples' repository. You can find out more in the "Advanced usage" section of Snowplow Micro [documentation page][snowplow-micro-docs].
-
-If you have been using the previous version (v0.1.0) in your test suites, you can easily upgrade to the new version (recommended). The steps include:
-
-1. Point to the new version `1.2.1` of Micro in your `docker run` command or in your `docker-compose.yml` file.
-
-2. Modify the configuration for Micro, an example of which can be found in the `micro.conf` file [here][snowplow-micro-collector-config].
-
-3. The [response format][snowplow-micro-good] for `GoodEvents` has changed, since Micro now outputs the post-enrichment event. This means that if in your tests you were filtering on `GoodEvents` through the `/micro/good` endpoint, you will need to change:
-
-    - the expected values for `eventType`. For example:
-
-    | v0   | v1          |
-    |------|-------------|
-    | `pv` | `page_view` |
-    | `pp` | `page_ping` |
-    | `se` | `struct`    |
-    | `ue` | `unstruct`  |
-    |      |             |
-
-    Note: If you use the [helper module](./testing/jsm/helpers.js) of this repo and upgrade to its latest release, then the above should be the only change you will need in your tests' spec files.
-
-    - the event specific fields, that were transformed for enrichment. Some of them are in the table below, but you can see all of the transformations [here][enrich-transform].
-
-    | v0      | v1                    |
-    |---------|-----------------------|
-    | `e`     | `event`               |
-    | `aid`   | `app_id`              |
-    | `p`     | `platform`            |
-    | `uid`   | `user_id`             |
-    | `dtm`   | `dvce_created_tstamp` |
-    | `tna`   | `name_tracker`        |
-    | `page`  | `page_title`          |
-    | `se_ca` | `se_category`         |
-    | `se_ac` | `se_action`           |
-    | `se_la` | `se_label`            |
-    | `se_pr` | `se_property`         |
-    | `se_va` | `se_value`            |
-    | `ue_pr` | `unstruct_event`      |
-    | `co`    | `contexts`            |
-    | `ue_px` | `unstruct_event`      |
-    | `cx`    | `contexts`            |
-
-    Note: The `unstruct_event` and `contexts` fields have already parsed the `ue_pr` and `co` and have already decoded and parsed the `ue_px` and `cx` raw event fields respectively.
-
-    - the structure you expect. The event that was the output of Micro's v0.1.0, now corresponds to the `rawEvent` field of the event output of v1.0.0.
-
-    A partial example of a `GoodEvent` follows, showing the structure and highlight the differences described above:
-
-      ```text
-      {
-          "rawEvent": {
-              ...
-              "parameters": {
-                  "e": "ue",
-                  "eid": "966d4d79-11d9-4fa6-a1a5-6a0bc2d06de1",
-                  "aid": "DemoID",
-                  ...,
-                  "ue_pr": "{\"schema\":\"iglu:com.snowplowanalytics.snowplow/unstruct_event/jsonschema/1-0-0\",\"data\":{\"schema\":\"iglu:com.snowplowanalytics.snowplow/focus_form/jsonschema/1-0-0\",\"data\":{\"formId\":\"FORM\",\"elementId\":\"user_email\",\"nodeName\":\"INPUT\",\"elementClasses\":[\"form-control\"],\"value\":\"fake@foo.com\",\"elementType\":\"email\"}}}",
-                  ...
-              },
-              ...
-          },
-          "eventType": "unstruct",
-          "schema": "iglu:com.snowplowanalytics.snowplow/focus_form/jsonschema/1-0-0",
-          "contexts": [
-              "iglu:com.snowplowanalytics.snowplow/web_page/jsonschema/1-0-0",
-              ...
-          ],
-          "event": {
-              "event": "unstruct",
-              "event_id": "966d4d79-11d9-4fa6-a1a5-6a0bc2d06de1",
-              "app_id": "DemoID",
-              ...,
-              "unstruct_event": {
-                  "schema": "iglu:com.snowplowanalytics.snowplow/unstruct_event/jsonschema/1-0-0",
-                  "data": {
-                      "schema": "iglu:com.snowplowanalytics.snowplow/focus_form/jsonschema/1-0-0",
-                      "data": {
-                          "formId": "FORM",
-                          "elementId": "user_email",
-                          "nodeName": "INPUT",
-                          "elementClasses": [
-                              "form-control"
-                          ],
-                          "value": "fake@foo.com",
-                          "elementType": "email"
-                      }
-                  }
-              },
-              ...
-          }
-      }
-      ```
-
 [gh-actions]: https://github.com/snowplow-incubator/snowplow-micro-examples/actions/workflows/tests.yml
 [gh-actions-image]: https://github.com/snowplow-incubator/snowplow-micro-examples/actions/workflows/tests.yml/badge.svg
 [license]: https://www.apache.org/licenses/LICENSE-2.0
@@ -773,7 +659,6 @@ If you have been using the previous version (v0.1.0) in your test suites, you ca
 [snowplow-micro]: https://github.com/snowplow-incubator/snowplow-micro
 [snowplow-micro-docs]: https://docs.snowplowanalytics.com/docs/managing-data-quality/testing-and-qa-workflows/set-up-automated-testing-with-snowplow-micro/#Snowplow_Micro
 [snowplow-micro-rest]: https://docs.snowplowanalytics.com/docs/managing-data-quality/testing-and-qa-workflows/set-up-automated-testing-with-snowplow-micro/#REST_API
-[snowplow-micro-collector-config]: https://github.com/snowplow-incubator/snowplow-micro/blob/master/example/micro.conf
 [snowplow-micro-good]: https://docs.snowplowanalytics.com/docs/managing-data-quality/testing-and-qa-workflows/set-up-automated-testing-with-snowplow-micro/#32_microgood_good_events
 [snowplow-micro-release-post]: https://snowplowanalytics.com/blog/2020/09/11/snowplow-micro-1-0-0-released/
 [enrich-transform]: https://github.com/snowplow/enrich/blob/master/modules/common/src/main/scala/com.snowplowanalytics.snowplow.enrich/common/enrichments/Transform.scala
