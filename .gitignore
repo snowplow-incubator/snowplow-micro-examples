@@ -13,3 +13,7 @@ node_modules/
 testing/cypress/videos/
 testing/cypress/screenshots/
 testing/cypress/fixtures
+
+# Local
+.venv/
+.DS_Store

@@ -11,8 +11,8 @@
                 "type": "git",
                 "url": "git+https://github.com/snowplow-incubator/snowplow-micro-examples.git"
         },
-        "author": "",
-        "license": "",
+        "author": "Snowplow Analytics Ltd.",
+        "license": "Apache-2.0",
         "bugs": {
                 "url": "https://github.com/snowplow-incubator/snowplow-micro-examples/issues"
         },
