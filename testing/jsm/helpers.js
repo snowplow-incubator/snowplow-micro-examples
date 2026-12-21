@@ -448,6 +448,29 @@ function compare(expVal, actVal) {
 }
 
 
+/**
+ * Keeps the first of the events that share an event_id
+ *
+ * @param {Array} eventsArray An array of Snowplow events from Micro
+ * @returns {Array} The events, one per event_id
+ */
+function uniqueEvents(eventsArray) {
+
+    const seen = new Set();
+
+    return eventsArray.filter((ev) => {
+
+        const id = ev["event"]["event_id"];
+        const isNew = !seen.has(id);
+
+        seen.add(id);
+        return isNew;
+
+    });
+
+}
+
+
 //
 // EXPORTS
 //
@@ -462,6 +485,7 @@ export {
     matchEvents,
     inOrder,
     compare,
+    uniqueEvents,
 };
 
 
