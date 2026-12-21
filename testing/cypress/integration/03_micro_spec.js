@@ -102,4 +102,30 @@ context('testing events from 03_app_spec.js', () => {
 
     });
 
+
+    it('asserts the cart add happens before the purchase', () => {
+
+        const cartActionSchema = "iglu:test.example.iglu/cart_action_event/jsonschema/1-0-0";
+        const purchaseEventSchema = "iglu:test.example.iglu/purchase_event/jsonschema/1-0-0";
+        const productEntitySchema = "iglu:test.example.iglu/product_entity/jsonschema/1-0-0";
+
+        cy.eventsWithOrder([{
+                "schema": cartActionSchema,
+                "values": {
+                    "type": "add"
+                },
+                "contexts": [{
+                    "schema": productEntitySchema,
+                    "data": {
+                        "sku": "hh123"
+                    }
+                }]
+            },
+            {
+                "schema": purchaseEventSchema
+            }
+        ]);
+
+    });
+
 });
