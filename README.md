@@ -40,8 +40,7 @@ If you have been using a previous version (v0.x) of Snowplow Micro in your test 
 
 [4. Testing with Snowplow Micro](#4-testing-with-snowplow-micro)
 
-- [4.1 Snowplow Micro and Nightwatch](#41-snowplow-micro-and-nightwatch)
-- [4.2 Snowplow Micro and Cypress](#42-snowplow-micro-and-cypress)
+- [4.1 Snowplow Micro and Cypress](#41-snowplow-micro-and-cypress)
 
 [5. Additional resources](#5-additional-resources)
 
@@ -51,7 +50,7 @@ If you have been using a previous version (v0.x) of Snowplow Micro in your test 
 
 [Snowplow Micro][snowplow-micro-docs] is a very small version of a full [Snowplow][snowplow-docs] data collection pipeline that can be embedded in automated test suites and so enable Snowplow users to test their data collection setup and then release new versions of their apps, websites and servers with confidence that new changes won’t break the tracking set up. Snowplow Micro comes to fill a missing piece in automated test suites: the tests that validate that data collection has been setup properly.
 
-To check data collection, it is necessary to fire a set of events, process them and see if the output of that processing is as expected. Snowplow Micro is easy to integrate with your test tool and then run as part of your automated testing workflow. This repository aims to show in detail all the steps to do this using Nightwatch and Cypress as examples of test tools, to build end-to-end GitHub Actions testing workflows.
+To check data collection, it is necessary to fire a set of events, process them and see if the output of that processing is as expected. Snowplow Micro is easy to integrate with your test tool and then run as part of your automated testing workflow. This repository aims to show in detail all the steps to do this using Cypress as the example test tool, to build end-to-end GitHub Actions testing workflows.
 
 ## 1. Local setup
 
@@ -87,7 +86,7 @@ This will:
 npm install
 ```
 
-This step will install Nightwatch and Cypress.
+This step will install Cypress.
 
 ### 1.4 Run the tests
 
@@ -99,13 +98,7 @@ To run all tests:
 npm test
 ```
 
-For running only [Nightwatch][nightwatch] tests:
-
-```bash
-npm run test:nightwatch
-```
-
-For running only [Cypress][cypress] tests:
+To run the [Cypress][cypress] tests in other ways:
 
 ```bash
 # From the command line
@@ -117,7 +110,7 @@ npm run cypress:open
 
 ## 2. Github Actions
 
-The [`tests.yml`](.github/workflows/tests.yml) workflow tests this example app with Micro and Nightwatch/Cypress on every pull request and every push to `main`.
+The [`tests.yml`](.github/workflows/tests.yml) workflow tests this example app with Micro and Cypress on every pull request and every push to `main`.
 A general workflow file would definitely use the [Snowplow Micro][snowplow-micro-docs] step, which for our example is:
 
 ```text
@@ -142,7 +135,7 @@ If you wanted to use `docker run` instead of `docker-compose`, the same step wou
 
 ## 3. Tracking design
 
-Our demo web app uses Snowplow to track user activity. Then, using Snowplow Micro we will be testing that tracking is properly configured on our site using, as examples, two populat web test tools, Nightwatch and Cypress.
+Our demo web app uses Snowplow to track user activity. Then, using Snowplow Micro we will be testing that tracking is properly configured on our site using the popular web test tool Cypress as the example.
 
 ### 3.1 Overview of the demo app
 
@@ -340,7 +333,7 @@ Simulate particular situations, and check that:
 - The right entities / contexts are attached to each event.
 - The right values are sent with each event.
 
-In this repo you can also find information on how to set up trackers, how to make customised (unstructured) events, and, mainly, how to configure and add tests in your test tool of choice, using as examples the popular web test tools Nightwatch and Cypress, in order to demonstate the capabilities of Snowplow Micro.
+In this repo you can also find information on how to set up trackers, how to make customised (unstructured) events, and, mainly, how to configure and add tests in your test tool of choice, using the popular web test tool Cypress as the example, in order to demonstate the capabilities of Snowplow Micro.
 
 **The tests implemented in this repo are:**
 
@@ -352,203 +345,12 @@ In this repo you can also find information on how to set up trackers, how to mak
 6) Race condition test - to ensure that event x is always sent to Micro before event y (in our case we wanted to ensure cart action occurred before purchase)
 7) Form tracking test to ensure blacklisted form fields are not tracked, and to ensure the right properties are sent for each field
 
-### 4.1 Snowplow Micro and Nightwatch
-
-Powered by Node.js, [Nightwatch.js][nightwatch] is an open-source automated testing framework that aims at providing complete E2E (end to end) solutions to automate testing with Selenium Javascript for web-based applications, browser applications, and websites.
-
-This framework relies on Selenium and provides several commands and assertions within the framework to perform operations on the DOM elements.
-
-#### 4.1.1 How does Nightwatch JS work?
-
-Nightwatch communicates over a restful API protocol that is defined by the W3C WebDriver API. It needs a restful HTTP API with a Selenium JavaScript WebDriver server.
-In order to perform any operation i.e. either a command or assertion, Nightwatch usually requires sending a minimum of two requests.
-
-It works as follows:
-
-- The first request locates the required element with the given XPath expression or CSS selector.
-- The second request takes the element and performs the actual operation of command or assertion.
-
-#### 4.1.2 Getting Started
-
-If you want to isolate Nightwatch JS testing, follow these steps, otherwise skip to [4.1.3 Simulating a User with Nightwatch](https://github.com/snowplow-incubator/snowplow-micro-examples#413-simulating-a-user-with-nightwatch).
-
-Install nightwatch and a chrome driver which enables nightwatch to interact with the Chrome browser:
-
-```bash
-npm install nightwatch --save-dev
-npm install chromedriver --save-dev
-```
-
-1. Create default json package
-2. Create node modules folder and add nightwatch to dev dependencies
-3. Add nightwatch.conf.js file (must contain basic configuration file)
-4. Add a chrome driver binary for nightwatch configs - adds it into node modules - allows us to send commands to the chrome driver
-5. Add `test:nightwatch` to the scripts section of the package.json
-6. Write your own tests
-
-Running nightwatch:
-
-```bash
-npm run test:nightwatch
-```
-
-#### 4.1.3 Simulating a User with Nightwatch
-
-When using Nightwatch, one testing strategy is to simluate a user interaction with your app. This is useful so
-that we can fire the exact events that a user would fire when using the app in the field.
-
-In Nightwatch a test involves 3 phases:
-
-1. Preparing a state:
-    1. Reset Micro command - deleting the cache in Micro so that each test has independent events from other tests
-    2. Configure Nightwatch to interact with your app
-2. Taking an action:
-    Nightwatch interacts with the app creating events
-3. Making an assertion on the resulting state:
-    Nighwatch requests the state of Micro and based on a test performs the corresponding assertions
-
-#### 4.1.4 Organisation of tests
-
-#### Commands
-
-#### resetMicro
-
-The resetMicro command can be added before each test as the beforeEach hook:
-[Nightwatch Test Hooks][nightwatch-test-hooks]
-
-*Example call*:
-
-```javascript
-module.exports = {
-    beforeEach: function(browser) {
-        browser
-            .resetMicro();
-    },
-    "test1" :function (browser0 {
-        // code here
-    }
-}
-```
-
-*Arguments*: None
-
-This command utilises the ability to reset Micro through the `/micro/reset` endpoint.
-
-This is the general structure of how to create a command which aims to request information from Snowplow Micro using Nightwatch:
-
-```javascript
-this.command = (callback) => {
-        const request = require('request');
-
-        request({
-            url: 'http://localhost:9090/micro/all',
-            json: true
-        }, (err, res, body) => {
-            if (err) {
-                console.warn(error);
-                return false;
-            }
-            callback(body);
-        });
-    };
-```
-
-#### Assertions
-
-#### .noBadEvents
-
-*Example call*:
-
-```javascript
-browser.assert.noBadEvents();
-```
-
-*Arguments*: None
-
-This is arguably the most important assertion, if you only implement one this is a great place to start.
-It ensures that all of your data is sent to Micro and ends up in good events, so all of your data is in your warehouse and you can interpret it as expected.
-
-#### .noOfGoodEvents
-
-*Example call*:
-
-```javascript
-browser.assert.noOfGoodEvents(2);
-```
-
-*Arguments*: Number of expected good events to be sent to Micro
-
-An extension of noBadEvents, asserts that you sent the correct number of good events to Micro for a given event.
-For example, you might expect the onClick() action to send 2 good events,
-then you can make sure 2 are sent to good events and call noBadEvents on the same assertion as total number of events = number of good events + number of bad events.
-
-#### .noOfTotalEvents
-
-*Example call*:
-
-```javascript
-browser.assert.noOfTotalEvents(2);
-```
-
-*Arguments*: Number of expected total events sent to Micro
-
-A further extension on noOfGoodEvents, this assertion ensures that both the correct number events are sent to Micro, and that no bad events are sent.
-Using all 3 of these assertions consecutively provides the best assurance that every event you send is sent to your warehouse properly.
-
-#### .orderOfEvents
-
-*Example call*:
-
-```javascript
-browser.assert.orderOfEvents(events_list);
-
-```
-
-*Arguments*: events_list
-
-Checks for when one event must be before the other so that your application works as expected.
-This works by retrieving the derived timestamps for each event, and asserting that events fired in the specified order.
-In our case we use this to test that a cart action occurs before purchasing an item.
-If our application didn't get this order of events correct, then the application does not act as expected.
-This can also be considered a race condition test.
-
-#### .successfulEvent
-
-*Example call*:
-
-```javascript
-browser.assert.successfulEvent({
-            "eventType": "unstruct",
-            "schema": "iglu:test.example.iglu/cart_action_event/jsonschema/1-0-0",
-            "values": {
-                "type": "remove"
-            },
-            "contexts": [{
-                "schema": "iglu:test.example.iglu/product_entity/jsonschema/1-0-0",
-                "data": {
-                    "name": "One-size summer hat",
-                    "price": 15.5,
-                    "quantity": 1
-                }
-            }]
-        });
-```
-
-*Arguments*: test_event (with schema, eventType, values and context), number_of_occurences
-
-Ensures that when an event is sent to Micro the correct parameters are sent as expected.
-In our case we check that the schema, properties and contexts are correct:
-
-- We match what the user expects to be sent to what is received on Micro.
-- In the end, the number of matched events is retrieved and asserted to the expected number of occurrences.
-- By doing that, we can also specify which events we don't expect on Micro by setting the argument number_of_occurences=0.
-
-### 4.2 Snowplow Micro and Cypress
+### 4.1 Snowplow Micro and Cypress
 
 [Cypress][cypress] is an open [source][cypress-repo] JavaScript End-to-End testing framework with extensive [documentation][cypress-docs].
 In this section we note few things that are specifically related to using this test tool with Snowplow Micro, describe the rationale behind the tests' organization used in this example and document the commands used.
 
-#### 4.2.1 Introduction
+#### 4.1.1 Introduction
 
 Generally, a test involves 3 phases:
 
@@ -586,7 +388,7 @@ So, following on the 3 test's phases:
 3. Assertions:
     Cypress sends requests to Micro, and attempts assertions on the responses
 
-#### 4.2.2 Tests' organization
+#### 4.1.2 Tests' organization
 
 Another Cypress' recommendation for best [practices][cypress-best-tests] is the decoupling of tests, which, for the case of testing with Snowplow Micro, would mean to run both the state-changing and the micro-requests in the same spec file.
 However, there were some issues in doing so. More specifically, those issues had only to do with cases where links (or submit buttons) were clicked, in other words in cases where a window [unload event][unload-event] was fired.
@@ -640,7 +442,7 @@ Just make sure that this name pattern is unique for this pair.
 
 This kind of organization also has the benefit, that you can keep having the tests you normally had for your app (just adding the before-hook to reset Micro), and just add a corresponding micro-spec file, to test the events emitted from the original run of that app test. That way, you can test your app's features in the `app_spec` files and your tracking implementation in the corresponding `micro_spec` files.
 
-#### 4.2.3 Commands
+#### 4.1.3 Commands
 
 Since Cypress allows to define your own [custom commands][cypress-custom], in this repo you can find commands specifically for use with Snowplow Micro and assertions of events. You can see them all in [commands.js](./testing/cypress/support/commands.js).
 
@@ -797,7 +599,7 @@ As shown in the examples above, you do not have to use all the properties, and t
 With this command you can assert that events happened in a specified (ascending) order. For example, in the call above, we can assert that the focus\_form event happened before the corresponding change\_form event, which in turn happened before the submit\_form event. The argument to this command is an array of at least 2 event "descriptions", which are exactly like the properties' object argument of `eventsWithProperties`. Those event descriptions need to uniquely identify exactly one Snowplow event.
 Internally, this command compares events' `derived_tstamp`.
 
-#### 4.2.4 Some further notes
+#### 4.1.4 Some further notes
 
 ```text
 $ tree testing/cypress/
@@ -979,8 +781,6 @@ If you have been using the previous version (v0.1.0) in your test suites, you ca
 [iglu]: https://github.com/snowplow/iglu
 [iglu-resolver]: https://docs.snowplowanalytics.com/docs/pipeline-components-and-applications/iglu/iglu-resolver
 
-[nightwatch]: https://nightwatchjs.org/
-[nightwatch-test-hooks]: https://github.com/nightwatchjs/nightwatch-docs/blob/643e9a63a94deba6bd84bf2dd78cb27693620e20/guide/using-nightwatch/using-test-hooks.md
 
 [cypress]: https://www.cypress.io
 [cypress-repo]: https://github.com/cypress-io/cypress
