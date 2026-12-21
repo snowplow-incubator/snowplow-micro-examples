@@ -84,9 +84,8 @@ function removeCartItem(event) {
 
 function quantityChanged(event) {
     let input = event.target;
-    if (isNaN(input.value) || input.value <= 0) {
-        input.value = 1;
-    }
+    // whole numbers of at least 1, as the product_entity schema expects
+    input.value = Math.max(1, Math.floor(Number(input.value)) || 1);
     updateCartTotal();
 }
 
@@ -119,18 +118,26 @@ function addItemToCart(title, price, imageSrc, quantity, sku, id) {
             return;
         }
     }
-    const cartRowContents = `
+    // static markup only: values from the page are set below as text, never as HTML
+    cartRow.innerHTML = `
         <div class="cart-item cart-column">
-            <img class="cart-item-image border-img" src="${imageSrc}" width="100" height="100">
-            <span class="cart-item-title">${title}</span>
-            <span class="cart-item-sku" style="display:none;">${sku}</span>
+            <img class="cart-item-image border-img" width="100" height="100" alt="">
+            <span class="cart-item-title"></span>
+            <span class="cart-item-sku" style="display:none;"></span>
         </div>
-        <span class="cart-price cart-column">£ ${price}</span>
+        <span class="cart-price cart-column"></span>
         <div class="cart-quantity cart-column">
-            <input class="cart-quantity-input" type="number" value="${quantity ? quantity : 1}" test-id="cart-change-quant-${id}">
-            <button class="btn btn-remove" type="button" test-id="rem-btn-${id}">REMOVE</button>
+            <input class="cart-quantity-input" type="number" min="1" step="1">
+            <button class="btn btn-remove" type="button">REMOVE</button>
         </div>`;
-    cartRow.innerHTML = cartRowContents;
+    cartRow.querySelector('.cart-item-image').src = imageSrc;
+    cartRow.querySelector('.cart-item-title').textContent = title;
+    cartRow.querySelector('.cart-item-sku').textContent = sku;
+    cartRow.querySelector('.cart-price').textContent = `£ ${price}`;
+    const quantityInput = cartRow.querySelector('.cart-quantity-input');
+    quantityInput.value = quantity ? quantity : 1;
+    quantityInput.setAttribute('test-id', `cart-change-quant-${id}`);
+    cartRow.querySelector('.btn-remove').setAttribute('test-id', `rem-btn-${id}`);
     cartItems.append(cartRow);
     cartRow.getElementsByClassName('btn-remove')[0].addEventListener('click', removeCartItem);
     cartRow.getElementsByClassName('cart-quantity-input')[0].addEventListener('change', quantityChanged);
@@ -181,8 +188,7 @@ function updateCartTotal() {
         let sku = cartRow.getElementsByClassName('cart-item-sku')[0].innerText;
         updateCartQuant(userCart, sku, quantity);
     }
-    total = Math.round(total * 100) / 100;
-    document.getElementsByClassName('cart-total-price')[0].innerText = '£' + total;
+    document.getElementsByClassName('cart-total-price')[0].innerText = '£' + total.toFixed(2);
 }
 
 function toThanks() {
@@ -217,7 +223,7 @@ function toThanks() {
             context: productsContext
         });
 
-        window.location.href = 'http://' + window.location.host + '/thanks/';
+        window.location.href = '/thanks/';
     }
 }
 

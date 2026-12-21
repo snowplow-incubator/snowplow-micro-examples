@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
     <head>
 
@@ -33,7 +33,7 @@
         // form tracking
         var options = {
             fields: {
-                denylist: ['user_password']
+                denylist: ['user_password', 'csrfmiddlewaretoken']
             }
         };
 
@@ -59,7 +59,8 @@
                     </div>
                     <div class="row pad-2">
                         <div class="col-lg-4 mx-auto">
-                            <form action="/login">
+                            <form action="/login/" method="post">
+                                {% csrf_token %}
                                 <div class="form-group" data-toggle="popover-msg">
                                     <label for="email">Email:</label>
                                     <input type="email" class="form-control" id="email" name="user_email" test-id="email-input" data-toggle="popover-1" required>
