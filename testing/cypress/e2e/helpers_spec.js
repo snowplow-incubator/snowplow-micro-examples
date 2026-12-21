@@ -334,4 +334,20 @@ describe('tests helper functions of helpers.js', () => {
 
     });
 
+    context('tests: inOrder', () => {
+
+        it('tests inOrder with and without milliseconds in the timestamps', () => {
+
+            const events = [
+                { "eventType": "first", "event": { "derived_tstamp": "2021-01-01T00:00:05Z" } },
+                { "eventType": "second", "event": { "derived_tstamp": "2021-01-01T00:00:05.500Z" } }
+            ];
+
+            expect(Micro.inOrder(events, [{ "eventType": "first" }, { "eventType": "second" }])).to.eq(true);
+            expect(Micro.inOrder(events, [{ "eventType": "second" }, { "eventType": "first" }])).to.eq(false);
+
+        });
+
+    });
+
 });

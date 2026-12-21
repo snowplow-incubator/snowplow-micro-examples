@@ -100,7 +100,7 @@ context('testing events from 03_app_spec.js', () => {
                     "schema": productEntitySchema,
                     "data": {
                         "sku": "bb123",
-                        "quantity": 2 // correct
+                        "quantity": 2 // wrong: bb123 was added once
                     }
                 }
             ], 0);
