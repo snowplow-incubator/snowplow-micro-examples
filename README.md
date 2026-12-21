@@ -1,6 +1,6 @@
 # snowplow-micro-examples
 
-[![testing with Snowplow Micro][gh-actions-image]][gh-actions]
+[![Tests][gh-actions-image]][gh-actions]
 [![License][license-image]][license]
 
 Test that your website is tracking [Snowplow][snowplow] events correctly.
@@ -117,7 +117,7 @@ npm run cypress:open
 
 ## 2. Github Actions
 
-Inside the `.github/workflows/` directory you can find the `.yml` files we use to test this exaple app with Micro and Nightwatch/Cypress.
+The [`tests.yml`](.github/workflows/tests.yml) workflow tests this example app with Micro and Nightwatch/Cypress on every pull request and every push to `main`.
 A general workflow file would definitely use the [Snowplow Micro][snowplow-micro-docs] step, which for our example is:
 
 ```text
@@ -938,8 +938,8 @@ If you have been using the previous version (v0.1.0) in your test suites, you ca
       }
       ```
 
-[gh-actions]: https://github.com/snowplow-incubator/snowplow-micro-examples/actions
-[gh-actions-image]: https://github.com/snowplow-incubator/snowplow-micro-examples/workflows/testing%20with%20Snowplow%20Micro/badge.svg
+[gh-actions]: https://github.com/snowplow-incubator/snowplow-micro-examples/actions/workflows/tests.yml
+[gh-actions-image]: https://github.com/snowplow-incubator/snowplow-micro-examples/actions/workflows/tests.yml/badge.svg
 [license]: https://www.apache.org/licenses/LICENSE-2.0
 [license-image]: https://img.shields.io/badge/license-Apache--2-blue.svg?style=flat
 
