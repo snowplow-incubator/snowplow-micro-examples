@@ -27,7 +27,7 @@ jobs:
       - name: Start Micro and the demo app
         run: |
           docker compose up -d
-          timeout 120 bash -c 'until nc -z localhost 9090 && nc -z localhost 8000; do sleep 1; done'
+          timeout 120 bash -c 'until curl -sf localhost:9090/micro/all && curl -sf -o /dev/null localhost:8000; do sleep 1; done'
 
       - run: npm ci
 
