@@ -104,7 +104,7 @@ context('testing events from 01_app_spec.js', () => {
         cy.eventsWithProperties({
 
             "values": {
-                "name": "user_password"
+                "elementId": "user_password"
             }
 
         }, 0);

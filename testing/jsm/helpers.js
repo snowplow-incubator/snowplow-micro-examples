@@ -265,8 +265,9 @@ function inOrder(eventsArray, eventsSpecs) {
 
 function getEventTime(event) {
 
-    // the derived_tstamp
-    return event["event"]["derived_tstamp"];
+    // the derived_tstamp, as a number: ISO strings don't sort correctly
+    // when one has milliseconds and the other doesn't
+    return Date.parse(event["event"]["derived_tstamp"]);
 
 }
 
