@@ -464,4 +464,3 @@ export {
 };
 
 
-exports.matchEvents = matchEvents;

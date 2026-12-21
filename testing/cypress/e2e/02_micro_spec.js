@@ -14,6 +14,11 @@
 
 context('testing events from 02_app_spec.js', () => {
 
+    before(() => {
+        // wait until Micro has all 12 events from 02_app_spec.js
+        cy.waitForEvents(12);
+    });
+
     // noBadEvents
     it('asserts no bad events', () => {
 

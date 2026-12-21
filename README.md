@@ -94,13 +94,9 @@ To run all tests:
 npm test
 ```
 
-To run the [Cypress][cypress] tests in other ways:
+To open the [Cypress][cypress] app and run the tests interactively:
 
 ```bash
-# From the command line
-npm run cypress:run
-
-# To launch the Test Runner
 npm run cypress:open
 ```
 
@@ -399,9 +395,9 @@ The consequences of this decision are:
 , where `xx` stands for numbering (but it could be anything as long as it matches uniquely).
 
 ```text
-$ tree testing/cypress/integration
+$ tree testing/cypress/e2e
 
-testing/cypress/integration/
+testing/cypress/e2e/
 ├── 01_app_spec.js
 ├── 01_micro_spec.js
 ├── 02_app_spec.js
@@ -411,29 +407,33 @@ testing/cypress/integration/
 ```
 
 2. You need to consider how and when you reset Micro. We chose to use a Before [hook][cypress-hooks] in the start of every `xx_app_spec.js` file, since the naming strategy ensures that the tests will run in `app`-`micro` pairs.
-3. If you just want to run only a particular app test file (and not all of them), you will also need its corresponding Micro test file. Since this is a usual case, for example, when a particular spec file fails, we added another npm script `cy-micro:pair-run`, which will match a naming pattern and run the corresponding micro-spec file after the matching app spec. The script can be seen in [package.json](./package.json).
-
-Example usage:
-
-- To run all spec files in your `cypress/integration` directory (in alphabetical order)
+3. To run all spec files in `cypress/e2e` (in alphabetical order):
 
 ```bash
-npm run cypress:run
+npm test
 ```
 
-- To run an app-micro pair of spec files given a name pattern
+To run only one app-micro pair, pass both files with a pattern that matches only that pair:
 
 ```bash
-PAIR_PATTERN=03 npm run cy-micro:pair-run  # will run first the 03_app_spec.js and then the 03_micro_spec.js
+cd testing && npx cypress run --spec 'cypress/e2e/03_*'  # runs 03_app_spec.js, then 03_micro_spec.js
 ```
-
-Just make sure that this name pattern is unique for this pair.
 
 This kind of organization also has the benefit, that you can keep having the tests you normally had for your app (just adding the before-hook to reset Micro), and just add a corresponding micro-spec file, to test the events emitted from the original run of that app test. That way, you can test your app's features in the `app_spec` files and your tracking implementation in the corresponding `micro_spec` files.
 
 #### 4.1.3 Commands
 
 Since Cypress allows to define your own [custom commands][cypress-custom], in this repo you can find commands specifically for use with Snowplow Micro and assertions of events. You can see them all in [commands.js](./testing/cypress/support/commands.js).
+
+#### cy.waitForEvents
+
+*Example call*:
+
+```javascript
+    cy.waitForEvents(10);
+```
+
+Micro validates events asynchronously, so call this in a `before` hook of each micro-spec file, with the number of events its app spec sends, before asserting on them. Without it the assertions can run before the last events arrive, especially right after Micro starts.
 
 #### cy.noBadEvents
 
@@ -594,7 +594,7 @@ Internally, this command compares events' `derived_tstamp`.
 $ tree testing/cypress/
 
 testing/cypress/
-├── integration
+├── e2e
 │   ├── 01_app_spec.js
 │   ├── 01_micro_spec.js
 │   ├── 02_app_spec.js
@@ -602,19 +602,17 @@ testing/cypress/
 │   ├── 03_app_spec.js
 │   ├── 03_micro_spec.js
 │   └── helpers_spec.js
-├── plugins
-│   └── index.js
 └── support
     ├── commands.js
-    └── index.js
+    └── e2e.js
 ```
 
 1. Helpers
     - In the `commands.js` file, the commands are defined based on the `Micro` [helper module](./testing/jsm/helpers.js)
-    - The `integration/helpers_spec.js` [file](./testing/cypress/integration/helpers_spec.js) tests the helper functions that define the matching logic. For a different custom matching logic, you can tweak the helper functions, and then test them.
+    - The `e2e/helpers_spec.js` [file](./testing/cypress/e2e/helpers_spec.js) tests the helper functions that define the matching logic. For a different custom matching logic, you can tweak the helper functions, and then test them.
 
-2. Environment variables.
-    - Cypress allows for [many ways][cypress-env] to set environment variables. In this example we set them in the `plugins/index.js` [file](./testing/cypress/plugins/index.js).
+2. Configuration.
+    - The app and Micro URLs are set in [`cypress.config.js`](./testing/cypress.config.js). The Micro URL is passed to the tests with [`Cypress.expose()`][cypress-env], so you can override it with `--expose SNOWPLOW_MICRO_URL=...`.
 
 ## 5. Additional resources
 
@@ -676,4 +674,4 @@ testing/cypress/
 [cypress-request]: https://docs.cypress.io/api/commands/request.html
 [cypress-issue]: https://github.com/cypress-io/cypress/issues/686
 [cypress-hooks]: https://docs.cypress.io/guides/core-concepts/writing-and-organizing-tests.html#Hooks
-[cypress-env]: https://docs.cypress.io/guides/guides/environment-variables.html
+[cypress-env]: https://docs.cypress.io/api/cypress-api/expose
