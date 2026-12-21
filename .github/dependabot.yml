@@ -11,3 +11,38 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Cypress
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      npm:
+        patterns: ["*"]
+
+  # Django
+  - package-ecosystem: pip
+    directory: /app
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+
+  # Python base image
+  - package-ecosystem: docker
+    directory: /app
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+
+  # Snowplow Micro image
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14

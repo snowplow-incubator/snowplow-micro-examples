@@ -8,13 +8,11 @@ Test that your website is tracking [Snowplow][snowplow] events correctly.
 ## Quick start
 
 ```bash
-# Launch the web app that we want to test:
-docker-compose up -d web
+# Start the demo web app and Snowplow Micro (the first build takes a minute):
+docker compose up -d
 
-# Launch snowplow micro
-docker-compose up -d micro
-
-# Run integration tests for snowplow tracking:
+# Install Cypress and run the tests for Snowplow tracking:
+npm ci
 npm test
 ```
 
@@ -30,7 +28,7 @@ Current Snowplow Micro version: 4.7.0. Micro itself is licensed under the [Snowp
 
 [1. Local setup](#1-local-setup)
 
-[2. Github Actions](#2-github-actions)
+[2. GitHub Actions](#2-github-actions)
 
 [3. Tracking design](#3-tracking-design)
 
@@ -56,8 +54,8 @@ To check data collection, it is necessary to fire a set of events, process them 
 We recommend setting up the following tools before starting:
 
 - Git
-- Docker and Docker-compose
-- Npm
+- Docker, with Docker Compose
+- Node.js 22 or later
 
 ### 1.2 Clone this repo, start Snowplow Micro and serve the app
 
@@ -66,7 +64,7 @@ git clone https://github.com/snowplow-incubator/snowplow-micro-examples.git
 
 cd snowplow-micro-examples
 
-docker-compose up
+docker compose up
 ```
 
 This will:
@@ -100,7 +98,7 @@ To open the [Cypress][cypress] app and run the tests interactively:
 npm run cypress:open
 ```
 
-## 2. Github Actions
+## 2. GitHub Actions
 
 The [`tests.yml`](.github/workflows/tests.yml) workflow tests this example app with Micro and Cypress on every pull request and every push to `main`.
 The step that starts Micro and the app, and waits until both answer, is:
@@ -175,19 +173,12 @@ The tracking implemented consists of:
     });
     ```
 
-    - Implemented in login-page and shop-page, with different `minimumVisitLength` and `heartBeat`:
+    - Implemented in the login-page and the shop-page with the same values:
 
     ```javascript
-    // login-page
     window.snowplow('enableActivityTracking', {
         minimumVisitLength: 20,
         heartbeatDelay: 20
-    });
-
-    // shop-page:
-    window.snowplow('enableActivityTracking', {
-        minimumVisitLength: 10,
-        heartbeatDelay: 10
     });
     ```
 
@@ -198,7 +189,7 @@ The tracking implemented consists of:
         - **focus_form**: id, classes of the form and name, type, value of the form element that received focus.
         - **change_form**: name, type, new value of the element, id of the parent form
         - **submit_form**: id, classes of the form and name, type, value of all form elements
-    - Implemented in the login-page:
+    - Implemented in the login-page as below. The shop-page calls `enableFormTracking` with no options, so changes to the cart quantities are tracked too.
 
     ```javascript
     var options = {
@@ -212,14 +203,14 @@ The tracking implemented consists of:
     ```
 
     > **Note**:
-    > By default, Form Tracking does not track password fields. We used the above `config` to demonstrate how you can ensure the Non-tracking of sensitive fields. With Snowplow Micro we can also later test that any blacklisting of forms is implemented correctly and that no sensitive fields are tracked.
+    > Form Tracking leaves password fields out of `submit_form` events, but it still sends `focus_form` and `change_form` events for them. The denylist above stops those too, and with Snowplow Micro the tests check that no sensitive fields are tracked.
 
 4. [Tracking custom self-describing(unstructured) events][self-describing-tracking]
 
-    1. cart-events ([schema](./iglu/schemas/test.example.iglu/cart_action_event/jsonschema/1-0-0))
+    1. cart-events ([schema](./micro/iglu-client-embedded/schemas/test.example.iglu/cart_action_event/jsonschema/1-0-0))
         - These events happen when a user interacts with the cart, adding or removing items, using the Add-to-cart or Remove buttons.
         - This is a self-describing event that captures the type of cart interaction: "add" versus "remove".
-        - We also want to add as [custom context][custom-context] the product involved in the cart-event, which is described by the product entity ([schema](./iglu/schemas/test.example.iglu/product_entity/jsonschema/1-0-0), see more below)
+        - We also want to add as [custom context][custom-context] the product involved in the cart-event, which is described by the product entity ([schema](./micro/iglu-client-embedded/schemas/test.example.iglu/product_entity/jsonschema/1-0-0), see more below)
         - Implemented in the shop-page (see file [shoppage.js](./app/static/ecommerce/js/shoppage.js)):
 
         ```javascript
@@ -266,10 +257,10 @@ The tracking implemented consists of:
         });
         ```
 
-    2. purchase-event ([schema](./iglu/schemas/test.example.iglu/purchase_event/jsonschema/1-0-0))
+    2. purchase-event ([schema](./micro/iglu-client-embedded/schemas/test.example.iglu/purchase_event/jsonschema/1-0-0))
         - These events happen when a user completes the purchase of the products in their cart by clicking the Purchase button.
         - This is a self-describing event that captures the total amount of the transaction.
-        - We also want to add as [custom contexts][custom-contexts] the products involved, each of which is described by the product entity ([schema](./iglu/schemas/test.example.iglu/product_entity/jsonschema/1-0-0), see more below)
+        - We also want to add as [custom contexts][custom-context] the products involved, each of which is described by the product entity ([schema](./micro/iglu-client-embedded/schemas/test.example.iglu/product_entity/jsonschema/1-0-0), see more below)
         - Implemented in the shop-page (see file [shoppage.js](./app/static/ecommerce/js/shoppage.js)):
 
         ```javascript
@@ -302,7 +293,7 @@ The tracking implemented consists of:
 5. Custom contexts
 
 - Predefined [webPage context][webpage-context] (enabled by default in the JavaScript Tracker)
-- Product Entity ([schema](./iglu/schemas/test.example.iglu/product_entity/jsonschema/1-0-0)). This entity captures the data on a product involved in a cart or purchase event: sku, name, price, quantity.
+- Product Entity ([schema](./micro/iglu-client-embedded/schemas/test.example.iglu/product_entity/jsonschema/1-0-0)). This entity captures the data on a product involved in a cart or purchase event: sku, name, price, quantity.
 
 ## 4. Testing with Snowplow Micro
 
@@ -316,7 +307,7 @@ Simulate particular situations, and check that:
 - The right entities / contexts are attached to each event.
 - The right values are sent with each event.
 
-In this repo you can also find information on how to set up trackers, how to make customised (unstructured) events, and, mainly, how to configure and add tests in your test tool of choice, using the popular web test tool Cypress as the example, in order to demonstate the capabilities of Snowplow Micro.
+In this repo you can also find information on how to set up trackers, how to make customised (unstructured) events, and, mainly, how to configure and add tests in your test tool of choice, using the popular web test tool Cypress as the example, in order to demonstrate the capabilities of Snowplow Micro.
 
 **The tests implemented in this repo are:**
 
@@ -326,7 +317,7 @@ In this repo you can also find information on how to set up trackers, how to mak
 4) Checking proper values of structured and unstructured events are sent to Micro
 5) Event With Property test - context, event type and schema - we match by all 3 conditions (contexts, properties and schema - this determines whether or not the fake test event is equal to the one on micro - for both structured and unstructured)
 6) Race condition test - to ensure that event x is always sent to Micro before event y (in our case we wanted to ensure cart action occurred before purchase)
-7) Form tracking test to ensure blacklisted form fields are not tracked, and to ensure the right properties are sent for each field
+7) Form tracking test to ensure denylisted form fields are not tracked, and to ensure the right properties are sent for each field
 
 ### 4.1 Snowplow Micro and Cypress
 
@@ -627,14 +618,14 @@ testing/cypress/
 [license]: https://www.apache.org/licenses/LICENSE-2.0
 [license-image]: https://img.shields.io/badge/license-Apache--2-blue.svg?style=flat
 
-[snowplow]: https://snowplowanalytics.com
-[snowplow-docs]: https://docs.snowplowanalytics.com/
-[snowplow-tracker-protocol]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/snowplow-tracker-protocol
-[snowplow-trackers]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/
-[canonical-event]: https://docs.snowplowanalytics.com/docs/understanding-your-pipeline/canonical-event/
-[tracking-design]: https://docs.snowplowanalytics.com/docs/understanding-tracking-design/understanding-schemas-and-validation
-[blog-sdj]: https://snowplowanalytics.com/blog/2014/05/15/introducing-self-describing-jsons/
-[blog-schemaver]: https://snowplowanalytics.com/blog/2014/05/13/introducing-schemaver-for-semantic-versioning-of-schemas/
+[snowplow]: https://snowplow.io/
+[snowplow-docs]: https://docs.snowplow.io/
+[snowplow-tracker-protocol]: https://docs.snowplow.io/docs/events/
+[snowplow-trackers]: https://docs.snowplow.io/docs/sources/
+[canonical-event]: https://docs.snowplow.io/docs/fundamentals/canonical-event/
+[tracking-design]: https://docs.snowplow.io/docs/fundamentals/schemas/
+[blog-sdj]: https://snowplow.io/blog/introducing-self-describing-jsons
+[blog-schemaver]: https://snowplow.io/blog/introducing-schemaver-for-semantic-versioning-of-schemas
 
 [javascript-tracker]: https://docs.snowplow.io/docs/sources/web-trackers/
 [pageview-tracking]: https://docs.snowplow.io/docs/sources/web-trackers/tracking-events/page-views/
@@ -649,24 +640,21 @@ testing/cypress/
 
 [unload-event]: https://developer.mozilla.org/en-US/docs/Web/API/Window/unload_event
 
-[snowplow-micro]: https://github.com/snowplow-incubator/snowplow-micro
-[snowplow-micro-docs]: https://docs.snowplowanalytics.com/docs/managing-data-quality/testing-and-qa-workflows/set-up-automated-testing-with-snowplow-micro/#Snowplow_Micro
-[snowplow-micro-rest]: https://docs.snowplowanalytics.com/docs/managing-data-quality/testing-and-qa-workflows/set-up-automated-testing-with-snowplow-micro/#REST_API
-[snowplow-micro-good]: https://docs.snowplowanalytics.com/docs/managing-data-quality/testing-and-qa-workflows/set-up-automated-testing-with-snowplow-micro/#32_microgood_good_events
-[snowplow-micro-release-post]: https://snowplowanalytics.com/blog/2020/09/11/snowplow-micro-1-0-0-released/
-[enrich-transform]: https://github.com/snowplow/enrich/blob/master/modules/common/src/main/scala/com.snowplowanalytics.snowplow.enrich/common/enrichments/Transform.scala
+[snowplow-micro]: https://github.com/snowplow/snowplow-micro
+[snowplow-micro-docs]: https://docs.snowplow.io/docs/testing/snowplow-micro/automated-testing/
+[snowplow-micro-rest]: https://docs.snowplow.io/docs/testing/snowplow-micro/automated-testing/
 
 [iglu]: https://github.com/snowplow/iglu
-[iglu-resolver]: https://docs.snowplowanalytics.com/docs/pipeline-components-and-applications/iglu/iglu-resolver
+[iglu-resolver]: https://docs.snowplow.io/docs/api-reference/iglu/iglu-resolver/
 
 
-[cypress]: https://www.cypress.io
+[cypress]: https://www.cypress.io/
 [cypress-repo]: https://github.com/cypress-io/cypress
 [cypress-docs]: https://docs.cypress.io/
-[cypress-best-external]: https://docs.cypress.io/guides/references/best-practices.html#Visiting-external-sites
-[cypress-best-tests]: https://docs.cypress.io/guides/references/best-practices.html#Having-tests-rely-on-the-state-of-previous-tests
-[cypress-custom]: https://docs.cypress.io/api/cypress-api/custom-commands.html
-[cypress-request]: https://docs.cypress.io/api/commands/request.html
+[cypress-best-external]: https://docs.cypress.io/app/core-concepts/best-practices
+[cypress-best-tests]: https://docs.cypress.io/app/core-concepts/best-practices
+[cypress-custom]: https://docs.cypress.io/api/cypress-api/custom-commands
+[cypress-request]: https://docs.cypress.io/api/commands/request
 [cypress-issue]: https://github.com/cypress-io/cypress/issues/686
-[cypress-hooks]: https://docs.cypress.io/guides/core-concepts/writing-and-organizing-tests.html#Hooks
+[cypress-hooks]: https://docs.cypress.io/app/core-concepts/writing-and-organizing-tests
 [cypress-env]: https://docs.cypress.io/api/cypress-api/expose
