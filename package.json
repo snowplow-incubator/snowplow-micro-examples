@@ -4,11 +4,8 @@
         "description": "Examples of how to apply Snowplow Micro to popular test strategies",
         "private": true,
         "scripts": {
-                "test": "cd testing && cypress run --config-file false",
-                "cypress:open": "cd testing && cypress open --config-file false",
-                "cypress:run": "cd testing && cypress run --config-file false",
-                "cy-micro:pair-run": "cd testing && npm run cypress:run -- --spec \"**/integration/*$PAIR_PATTERN*app_spec.js\"",
-                "postcy-micro:pair-run": "cd testing && npm run cypress:run -- --spec \"**/integration/*$PAIR_PATTERN*micro_spec.js\""
+                "test": "cd testing && cypress run",
+                "cypress:open": "cd testing && cypress open"
         },
         "repository": {
                 "type": "git",
@@ -21,7 +18,7 @@
         },
         "homepage": "https://github.com/snowplow-incubator/snowplow-micro-examples#readme",
         "devDependencies": {
-                "cypress": "^8.3.0"
+                "cypress": "^16.6.0"
         },
         "dependencies": {},
         "jshintConfig": {

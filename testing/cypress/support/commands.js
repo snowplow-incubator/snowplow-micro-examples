@@ -45,10 +45,11 @@
 
 import * as Micro from '../../jsm/helpers.js';
 
-const ALL = Cypress.env('SNOWPLOW_MICRO_URI') + Cypress.env('MICRO_ALL');
-const GOOD = Cypress.env('SNOWPLOW_MICRO_URI') + Cypress.env('MICRO_GOOD');
-const BAD = Cypress.env('SNOWPLOW_MICRO_URI') + Cypress.env('MICRO_BAD');
-const RESET = Cypress.env('SNOWPLOW_MICRO_URI') + Cypress.env('MICRO_RESET');
+const MICRO = Cypress.expose('SNOWPLOW_MICRO_URL');
+const ALL = `${MICRO}/micro/all`;
+const GOOD = `${MICRO}/micro/good`;
+const BAD = `${MICRO}/micro/bad`;
+const RESET = `${MICRO}/micro/reset`;
 
 /**
  * A Context object.
@@ -101,6 +102,37 @@ Cypress.Commands.add('requestJson', (myurl) => {
 Cypress.Commands.add('resetMicro', () => {
 
     cy.request(RESET);
+
+});
+
+
+/**
+ * Waits until Snowplow Micro has received at least n events (good and bad).
+ * Micro validates events asynchronously, and the first events after it starts
+ * wait for their schemas to be fetched, so wait before asserting on them.
+ *
+ * ```
+ * cy.waitForEvents(10);
+ * ```
+ *
+ * @method waitForEvents
+ * @param {number} n The number of events the app spec sends
+ * @param {number} timeout How long to wait, in milliseconds
+ */
+Cypress.Commands.add('waitForEvents', (n, timeout = 10000) => {
+
+    const start = Date.now();
+    const check = () => cy.request(ALL).then(({ body }) => {
+        if (body.total >= n) {
+            return;
+        }
+        if (Date.now() - start > timeout) {
+            throw new Error(`Micro received ${body.total} events after ${timeout} ms, expected ${n}`);
+        }
+        cy.wait(250).then(check);
+    });
+
+    check();
 
 });
 

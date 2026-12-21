@@ -12,5 +12,4 @@ node_modules/
 # Cypress in testing dir
 testing/cypress/videos/
 testing/cypress/screenshots/
-testing/cypress/integration/examples/
 testing/cypress/fixtures
