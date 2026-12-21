@@ -202,9 +202,6 @@ The tracking implemented consists of:
 
     ```javascript
     var options = {
-        forms: {
-            denylist: []
-        },
         fields: {
             denylist: ['user_password']
         }
@@ -303,7 +300,7 @@ The tracking implemented consists of:
 
 5. Custom contexts
 
-- Predefined [webPage context][webpage-context] (enabled by default in JavaScript Tracker v3)
+- Predefined [webPage context][webpage-context] (enabled by default in the JavaScript Tracker)
 - Product Entity ([schema](./iglu/schemas/test.example.iglu/product_entity/jsonschema/1-0-0)). This entity captures the data on a product involved in a cart or purchase event: sku, name, price, quantity.
 
 ## 4. Testing with Snowplow Micro
@@ -381,6 +378,7 @@ However, there were some issues in doing so. More specifically, those issues had
 To describe the issue, we first describe what normally happens upon an unload event:
 When a user clicks, for example, a link, on one hand the browser wants to navigate to the link, and on the other hand, the tracker (in our case the [Javascript Tracker][javascript-tracker]) tries to send the [link click][link-click-tracking] or the [submit form][form-tracking] events, while also storing them in local storage, just in case the events don't get sent before the page unloads.
 While it is normal for browsers to cancel all requests, a cancelled request does not necessarily mean that the request did not reach the server, but that the client sending it, does not wait for an answer anymore. So, there is no way to know from client side whether the request (be it POST or GET) succeeded.
+That is also why the tracker can send the same event twice, with the same `event_id`, so the commands in this repo count each `event_id` once (see `cy.goodEvents`). The tracker's `keepalive: true` option lets requests sent as the page unloads complete.
 
 That problem was especially apparent when Micro was being queried in the same spec file with the app's actions. For example, POST requests appeared as cancelled in Cypress' test runner, but the events may have reached Micro.
 Taking advantage of the fact that Cypress also clears browser cache when it changes spec file (see also this [issue][cypress-issue]), we decided to move the testing part of Micro into separate spec files.
@@ -532,8 +530,8 @@ With this command you can check whether the predefined(e.g. webpage, geolocation
 
             "parameters": {
                 "event": "unstruct",
-                "v_tracker": "js-3.1.3"
-            }
+                "v_tracker": "js-4.12.0"
+            },
             "schema": "iglu:com.example.eg/custom_cart_event/jsonschema/1-0-0",
             "values": {
                 "type": "add",
@@ -621,8 +619,7 @@ testing/cypress/
 - Snowplow Micro's [REST API][snowplow-micro-rest]
 - [Iglu][iglu] and [Iglu client configuration][iglu-resolver]
 - [Self-describing JSON Schemas][blog-sdj] and [SchemaVer][blog-schemaver]
-- [Beacon][beacon-method]
-- From Snowplow's JavaScript tracker's documentation: [Setting the page unload pause][page-unload-pause], [POST support][post-support], [beacon API support][beacon-support].
+- From Snowplow's JavaScript tracker's documentation: [Configuring how events are sent][events-sent] (POST, `keepalive`, retries).
 
 [gh-actions]: https://github.com/snowplow-incubator/snowplow-micro-examples/actions/workflows/tests.yml
 [gh-actions-image]: https://github.com/snowplow-incubator/snowplow-micro-examples/actions/workflows/tests.yml/badge.svg
@@ -638,21 +635,18 @@ testing/cypress/
 [blog-sdj]: https://snowplowanalytics.com/blog/2014/05/15/introducing-self-describing-jsons/
 [blog-schemaver]: https://snowplowanalytics.com/blog/2014/05/13/introducing-schemaver-for-semantic-versioning-of-schemas/
 
-[javascript-tracker]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/
-[pageview-tracking]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracking-events/#Page_Views
-[activity-tracking]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracking-events/#Activity_Tracking_page_pings
-[form-tracking]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracking-events/#Form_tracking
-[link-click-tracking]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracking-events/#Link_click_tracking
-[self-describing-tracking]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracking-events/#Tracking_custom_self-describing_events
-[structured-event-tracking]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracking-events/#Tracking_custom_structured_events
-[custom-context]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracking-events/#Custom_context
-[webpage-context]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracker-setup/initialization-options/#webPage_context
-[post-support]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracker-setup/initialization-options/#POST_support
-[beacon-support]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracker-setup/initialization-options/#Beacon_API_support
-[page-unload-pause]: https://docs.snowplowanalytics.com/docs/collecting-data/collecting-from-own-applications/javascript-trackers/javascript-tracker/javascript-tracker-v3/tracker-setup/initialization-options/#Setting_the_page_unload_pause
+[javascript-tracker]: https://docs.snowplow.io/docs/sources/web-trackers/
+[pageview-tracking]: https://docs.snowplow.io/docs/sources/web-trackers/tracking-events/page-views/
+[activity-tracking]: https://docs.snowplow.io/docs/sources/web-trackers/tracking-events/activity-page-pings/
+[form-tracking]: https://docs.snowplow.io/docs/sources/web-trackers/tracking-events/form-tracking/
+[link-click-tracking]: https://docs.snowplow.io/docs/sources/web-trackers/tracking-events/link-click/
+[self-describing-tracking]: https://docs.snowplow.io/docs/sources/web-trackers/custom-tracking-using-schemas/
+[structured-event-tracking]: https://docs.snowplow.io/docs/events/custom-events/
+[custom-context]: https://docs.snowplow.io/docs/sources/web-trackers/custom-tracking-using-schemas/
+[webpage-context]: https://docs.snowplow.io/docs/sources/web-trackers/tracker-setup/initialization-options/
+[events-sent]: https://docs.snowplow.io/docs/sources/web-trackers/configuring-how-events-sent/
 
 [unload-event]: https://developer.mozilla.org/en-US/docs/Web/API/Window/unload_event
-[beacon-method]: https://w3c.github.io/beacon/#sendbeacon-method
 
 [snowplow-micro]: https://github.com/snowplow-incubator/snowplow-micro
 [snowplow-micro-docs]: https://docs.snowplowanalytics.com/docs/managing-data-quality/testing-and-qa-workflows/set-up-automated-testing-with-snowplow-micro/#Snowplow_Micro

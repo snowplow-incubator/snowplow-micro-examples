@@ -334,6 +334,22 @@ describe('tests helper functions of helpers.js', () => {
 
     });
 
+    context('tests: uniqueEvents', () => {
+
+        it('tests uniqueEvents keeps one event per event_id', () => {
+
+            const events = [
+                { "event": { "event_id": "a" } },
+                { "event": { "event_id": "b" } },
+                { "event": { "event_id": "a" } }
+            ];
+
+            expect(Micro.uniqueEvents(events)).to.deep.eq([events[0], events[1]]);
+
+        });
+
+    });
+
     context('tests: inOrder', () => {
 
         it('tests inOrder with and without milliseconds in the timestamps', () => {
