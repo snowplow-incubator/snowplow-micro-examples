@@ -109,6 +109,18 @@ context('testing events from 01_app_spec.js', () => {
 
         }, 0);
 
+        // 5.3 - Django's hidden CSRF token is never sent either
+        cy.eventsWithProperties({
+
+            "schema": submitFormSchema,
+            "values": {
+                "elements": [{
+                    "name": "csrfmiddlewaretoken"
+                }]
+            }
+
+        }, 0);
+
     });
 
 

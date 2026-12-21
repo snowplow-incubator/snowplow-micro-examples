@@ -85,7 +85,7 @@ function removeCartItem(event) {
 function quantityChanged(event) {
     let input = event.target;
     // whole numbers of at least 1, as the product_entity schema expects
-    input.value = Math.max(1, parseInt(input.value, 10) || 1);
+    input.value = Math.max(1, Math.floor(Number(input.value)) || 1);
     updateCartTotal();
 }
 
