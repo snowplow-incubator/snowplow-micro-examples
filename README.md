@@ -55,7 +55,7 @@ We recommend setting up the following tools before starting:
 
 - Git
 - Docker, with Docker Compose
-- Node.js 22 or later
+- Node.js 24
 
 ### 1.2 Clone this repo, start Snowplow Micro and serve the app
 
